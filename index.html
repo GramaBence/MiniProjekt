@@ -4,33 +4,32 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Supabase Notes – mini projekt</title>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
-<body style="font-family: Arial; max-width: 800px; margin: 30px auto; line-height: 1.6;">
-  <h1>📝 Supabase Notes – mini projekt</h1>
+<body style="font-family: Arial; max-width: 800px; margin: 30px auto; line-height: 1.6; background: #f4f7f6; padding: 20px;">
+  <h1 style="color: #2c3e50;">📝 Supabase Notes – mini projekt</h1>
 
-  <h2>Új jegyzet</h2>
-  <form id="noteForm" style="display:grid; gap:10px;">
-    <input id="title" placeholder="Cím" required style="padding: 8px;" />
-    <textarea id="content" placeholder="Jegyzet szövege" rows="5" required style="padding: 8px;"></textarea>
-    <button type="submit" style="padding: 10px; cursor: pointer; background: #3ecf8e; color: white; border: none; border-radius: 4px; font-weight: bold;">Mentés</button>
-  </form>
+  <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+    <h2>Új jegyzet</h2>
+    <form id="noteForm" style="display:grid; gap:10px;">
+      <input id="title" placeholder="Cím" required style="padding: 10px; border: 1px solid #ddd; border-radius: 4px;" />
+      <textarea id="content" placeholder="Jegyzet szövege" rows="5" required style="padding: 10px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+      <button type="submit" style="padding: 12px; cursor: pointer; background: #3ecf8e; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 16px;">Mentés</button>
+    </form>
+  </div>
 
-  <hr style="margin: 30px 0;" />
+  <hr style="margin: 30px 0; border: 0; border-top: 1px solid #eee;" />
 
   <h2>Jegyzetek</h2>
   <div id="list">Betöltés...</div>
 
   <script>
-    // 1. CSERÉLD KI ezt a sajátodra a Dashboard -> Settings -> API menüpontból!
+    // Konfiguráció
     const SUPABASE_URL = "https://arggcohxmjdmbbcvaqob.supabase.co"; 
-    const SUPABASE_ANON_KEY = "sb_publishable_8lPfmHK0mQkuiIIDZ-HB_Q_wEbjvH5D"; // Itt hagyd meg a saját kulcsod
+    const SUPABASE_ANON_KEY = "sb_publishable_8lPfmHK0mQkuiIIDZ-HB_Q_wEbjvH5D"; 
 
-    // 2. JAVÍTOTT KLIENS LÉTREHOZÁS
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
     const form = document.getElementById("noteForm");
     const listEl = document.getElementById("list");
 
@@ -40,36 +39,43 @@
       return div.innerHTML;
     }
 
-    // Jegyzetek betöltése
     async function loadNotes() {
+      listEl.innerHTML = "Betöltés...";
+      
       const { data, error } = await supabaseClient
         .from("notes")
         .select("*")
         .order("created_at", { ascending: false });
 
       if (error) {
-        console.error("Hiba:", error);
-        listEl.innerHTML = `<p style="color:red;">Hiba történt: ${escapeHtml(error.message)}</p>`;
+        console.error("Supabase Hiba:", error);
+        listEl.innerHTML = `
+          <div style="color:red; background:#fee; padding:15px; border-radius:5px; border:1px solid #fcc;">
+            <strong>Hiba történt:</strong> ${escapeHtml(error.message)}<br>
+            <small>Kód: ${error.code} - Ellenőrizd az RLS beállításokat!</small>
+          </div>`;
         return;
       }
 
       if (!data || data.length === 0) {
-        listEl.innerHTML = `<p>Még nincs egyetlen jegyzet sem.</p>`;
+        listEl.innerHTML = `<p style="color:#666; font-style:italic;">Még nincs egyetlen jegyzet sem az adatbázisban.</p>`;
         return;
       }
 
       listEl.innerHTML = data.map(note => `
-        <div style="border:1px solid #ddd; padding:15px; margin-bottom:15px; border-radius: 8px; background: #f9f9f9;">
-          <h3 style="margin-top:0;">${escapeHtml(note.title)}</h3>
-          <p style="white-space: pre-wrap;">${escapeHtml(note.content)}</p>
-          <small style="color: #888;">${new Date(note.created_at).toLocaleString('hu-HU')}</small>
+        <div style="border:1px solid #ddd; padding:15px; margin-bottom:15px; border-radius: 8px; background: white;">
+          <h3 style="margin-top:0; color:#333;">${escapeHtml(note.title)}</h3>
+          <p style="white-space: pre-wrap; color:#555;">${escapeHtml(note.content)}</p>
+          <small style="color: #aaa;">${new Date(note.created_at).toLocaleString('hu-HU')}</small>
         </div>
       `).join("");
     }
 
-    // Mentés esemény
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const btn = e.target.querySelector("button");
+      btn.disabled = true;
+      btn.textContent = "Mentés...";
 
       const title = document.getElementById("title").value.trim();
       const content = document.getElementById("content").value.trim();
@@ -82,11 +88,13 @@
         alert("Hiba a mentés során: " + error.message);
       } else {
         form.reset();
-        loadNotes();
+        await loadNotes();
       }
+      
+      btn.disabled = false;
+      btn.textContent = "Mentés";
     });
 
-    // Indítás
     loadNotes();
   </script>
 </body>
